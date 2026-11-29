@@ -12,17 +12,26 @@ enum Brand {
     static let panelCornerRadius: CGFloat = 20
 
     /// Monochrome template glyph for the status item; macOS tints it for light, dark and highlighted states.
+    /// The three ribbons are separated by thin cut-out gaps so the fold still reads at menu-bar size.
     static let menuBarImage: NSImage = {
-        let size = NSSize(width: 20, height: 17) // kit artboard 112×96
+        let size = NSSize(width: 23, height: 12) // symbol artboard 727×383
         let image = NSImage(size: size, flipped: true) { rect in
-            let scale = rect.width / 112
-            let transform = AffineTransform(scale: scale)
-            NSColor.black.setFill()
-            for path in [
-                wave(start: (24, 42), (35, 25, 45, 26, 60, 34), (76, 43, 87, 46, 99, 33), (96, 47, 81, 57, 66, 49), (50, 40, 39, 33, 24, 42)),
-                wave(start: (8, 65), (20, 46, 33, 45, 48, 54), (65, 64, 77, 67, 91, 54), (87, 70, 72, 78, 58, 70), (37, 59, 24, 55, 8, 65)),
-            ] {
+            guard let context = NSGraphicsContext.current else { return false }
+            let transform = AffineTransform(scale: rect.width / RibbonShape.artboard.width)
+            let paths = RibbonShape.Ribbon.allCases.map { ribbon -> NSBezierPath in
+                let path = RibbonShape(ribbon: ribbon).nsPath
                 path.transform(using: transform)
+                path.lineWidth = 44 * rect.width / RibbonShape.artboard.width
+                return path
+            }
+            NSColor.black.set()
+            for (index, path) in paths.enumerated() {
+                if index > 0 { // cut the gap in front of the ribbon behind
+                    context.compositingOperation = .clear
+                    path.fill()
+                    path.stroke()
+                    context.compositingOperation = .sourceOver
+                }
                 path.fill()
             }
             return true
@@ -31,21 +40,10 @@ enum Brand {
         image.accessibilityDescription = name
         return image
     }()
-
-    private typealias Curve = (CGFloat, CGFloat, CGFloat, CGFloat, CGFloat, CGFloat)
-    private static func wave(start: (CGFloat, CGFloat), _ curves: Curve...) -> NSBezierPath {
-        let path = NSBezierPath()
-        path.move(to: NSPoint(x: start.0, y: start.1))
-        for c in curves {
-            path.curve(to: NSPoint(x: c.4, y: c.5), controlPoint1: NSPoint(x: c.0, y: c.1), controlPoint2: NSPoint(x: c.2, y: c.3))
-        }
-        path.close()
-        return path
-    }
 }
 
-/// The two-ribbon Linory symbol with its gradients, for the overlay header and Settings.
-/// With `drift` > 0 it comes alive: a slow wave travels along both ribbons and a soft light glides across.
+/// The three-ribbon Linory symbol with its gradients, for the overlay header and Settings.
+/// With `drift` > 0 it comes alive: a slow wave travels along the ribbons and a soft light glides across.
 struct LinorySymbol: View, Animatable {
     /// Animation clock in seconds; only matters while `drift` > 0.
     var time: Double = 0
@@ -53,27 +51,49 @@ struct LinorySymbol: View, Animatable {
     var drift: Double = 0
     var animatableData: Double { get { drift } set { drift = newValue } }
 
-    private static let upperGradient = LinearGradient(stops: [
-        .init(color: Color(red: 175/255, green: 201/255, blue: 241/255), location: 0),
-        .init(color: Color(red: 128/255, green: 168/255, blue: 233/255), location: 0.47),
-        .init(color: Color(red: 82/255, green: 124/255, blue: 205/255), location: 1),
-    ], startPoint: UnitPoint(x: 0, y: 0.2), endPoint: UnitPoint(x: 1, y: 0.9))
-    private static let lowerGradient = LinearGradient(stops: [
-        .init(color: Color(red: 68/255, green: 134/255, blue: 245/255), location: 0),
-        .init(color: Color(red: 78/255, green: 140/255, blue: 242/255), location: 0.44),
-        .init(color: Color(red: 162/255, green: 192/255, blue: 235/255), location: 1),
-    ], startPoint: .topLeading, endPoint: .bottomTrailing)
+    private static func rgb(_ hex: UInt32, _ opacity: Double = 1) -> Color {
+        Color(red: Double(hex >> 16 & 0xFF) / 255, green: Double(hex >> 8 & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
+            .opacity(opacity)
+    }
+    // Same fills as `Branding/Linory_Symbol_Gradient.svg`. SwiftUI spreads a shape's gradient over its whole frame,
+    // so the SVG's per-ribbon bounding-box coordinates are mapped onto the full artboard here.
+    private static let backFill = EllipticalGradient(stops: [
+        .init(color: rgb(0xA8A3F6), location: 0), .init(color: rgb(0xC4C0F9), location: 0.55), .init(color: rgb(0xECEBFD), location: 1),
+    ], center: UnitPoint(x: 0.747, y: 0.272), endRadiusFraction: 0.44)
+    /// Runs across the band; the hard step at 0.28 is the seam where the back ribbon passes behind.
+    private static let midFill = LinearGradient(stops: [
+        .init(color: rgb(0xD3E8FD), location: 0), .init(color: rgb(0xA2CBF9), location: 0.14),
+        .init(color: rgb(0x4F8BEC), location: 0.25), .init(color: rgb(0x2E6BE2), location: 0.28),
+        .init(color: rgb(0x5A70E8), location: 0.282), .init(color: rgb(0x4555DC), location: 0.42),
+        .init(color: rgb(0x5B56E9), location: 0.62), .init(color: rgb(0x9386F5), location: 0.8), .init(color: rgb(0xD6D0FA), location: 1),
+    ], startPoint: UnitPoint(x: 0.165, y: 0.366), endPoint: UnitPoint(x: 0.770, y: 1.198))
+    private static let midShade = LinearGradient(stops: [
+        .init(color: rgb(0x14209E, 0.3), location: 0), .init(color: rgb(0x14209E, 0), location: 0.45),
+        .init(color: .white.opacity(0), location: 0.6), .init(color: .white.opacity(0.5), location: 1),
+    ], startPoint: UnitPoint(x: 0.5, y: 0.345), endPoint: UnitPoint(x: 0.5, y: 0.796))
+    private static let frontFill = LinearGradient(stops: [
+        .init(color: rgb(0x1C86FA), location: 0), .init(color: rgb(0x0A3FD8), location: 0.55), .init(color: rgb(0x001C9E), location: 1),
+    ], startPoint: UnitPoint(x: 0.014, y: 0.974), endPoint: UnitPoint(x: 0.257, y: 0.658))
+    private static let frontGlow = LinearGradient(stops: [
+        .init(color: rgb(0x7F9BF3, 0), location: 0.45), .init(color: rgb(0x8FA8F5, 0.75), location: 1),
+    ], startPoint: UnitPoint(x: 0.014, y: 0.85), endPoint: UnitPoint(x: 0.499, y: 0.85))
 
-    /// Wave phase: one swell travels along the ribbons every 4.8 s; the lower ribbon trails slightly.
+    /// Wave phase: one swell travels along the ribbons every 4.8 s. All ribbons share it so their seams stay closed.
     private var phase: Double { time * 2 * .pi / 4.8 }
+    private func ribbon(_ ribbon: RibbonShape.Ribbon) -> RibbonShape {
+        RibbonShape(ribbon: ribbon, ripple: 11 * drift, phase: phase)
+    }
 
     var body: some View {
         ZStack {
-            WaveShape.upper(ripple: 5.5 * drift, phase: phase).fill(Self.upperGradient)
-            WaveShape.lower(ripple: 5.5 * drift, phase: phase - 0.8).fill(Self.lowerGradient)
+            ribbon(.back).fill(Self.backFill)
+            ribbon(.mid).fill(Self.midFill)
+            ribbon(.mid).fill(Self.midShade)
+            ribbon(.front).fill(Self.frontFill)
+            ribbon(.front).fill(Self.frontGlow)
         }
         .overlay { if drift > 0 { sheen } }
-        .aspectRatio(240 / 180, contentMode: .fit)
+        .aspectRatio(RibbonShape.artboard, contentMode: .fit)
         .accessibilityHidden(true)
     }
 
@@ -90,41 +110,62 @@ struct LinorySymbol: View, Animatable {
                 .opacity(cycle < 1 ? drift : 0)
                 .blendMode(.plusLighter)
         }
-        .mask {
-            ZStack {
-                WaveShape.upper(ripple: 5.5 * drift, phase: phase)
-                WaveShape.lower(ripple: 5.5 * drift, phase: phase - 0.8)
-            }
-        }
+        .mask { ZStack { ForEach(RibbonShape.Ribbon.allCases, id: \.self) { ribbon($0) } } }
         .allowsHitTesting(false)
     }
 }
 
-/// One ribbon from the kit's 240×180 symbol artboard, scaled to the frame. `ripple` bends it along a
-/// travelling sine wave (in artboard units); top and bottom edges move together, so its thickness holds.
-private struct WaveShape: Shape {
-    let start: (CGFloat, CGFloat)
-    let curves: [(CGFloat, CGFloat, CGFloat, CGFloat, CGFloat, CGFloat)]
+/// One ribbon from the 727×383 symbol artboard (`Branding/Linory_Symbol_Gradient.svg`), scaled to the frame.
+/// `ripple` bends it along a travelling sine wave (in artboard units); every point moves vertically by the
+/// same function of x, so shared edges between ribbons stay together.
+private struct RibbonShape: Shape {
+    enum Ribbon: CaseIterable { case back, mid, front }
+    static let artboard = CGSize(width: 727, height: 383)
+
+    let ribbon: Ribbon
     var ripple: Double = 0
     var phase: Double = 0
 
-    static func upper(ripple: Double, phase: Double) -> WaveShape {
-        WaveShape(start: (57, 78), curves: [(80, 48, 100, 45, 121, 49), (160, 61, 175, 95, 224, 50), (215, 87, 186, 108, 160, 94), (125, 77, 102, 52, 57, 78)], ripple: ripple, phase: phase)
+    /// Start point, then segments: 2 values = line to, 6 values = cubic curve (control 1, control 2, end).
+    private var outline: [[CGFloat]] {
+        switch ribbon {
+        // Runs on behind the middle band down to the front one; its left edge is the seam seen through the band.
+        case .back: [[205, 282], [290, 165, 380, 10, 520, 10], [717, 10], [645, 150], [625, 190, 575, 305, 480, 305],
+                     [415, 305, 365, 293, 325, 280], [280, 266, 240, 262, 205, 282]]
+        case .mid: [[75, 267], [115, 185, 175, 132, 265, 132], [385, 132, 505, 185, 585, 185], [615, 185, 635, 165, 645, 150],
+                    [625, 190, 575, 305, 480, 305], [415, 305, 365, 293, 325, 280], [245, 255, 155, 245, 75, 267]]
+        case .front: [[10, 373], [30, 340, 50, 305, 75, 267], [155, 245, 245, 255, 325, 280], [363, 292], [335, 340, 295, 373, 215, 373]]
+        }
     }
-    static func lower(ripple: Double, phase: Double) -> WaveShape {
-        WaveShape(start: (15, 134), curves: [(39, 92, 67, 91, 95, 101), (132, 115, 156, 140, 204, 112), (193, 147, 168, 163, 132, 148), (93, 130, 59, 108, 15, 134)], ripple: ripple, phase: phase)
+
+    private func trace(_ point: (CGFloat, CGFloat) -> CGPoint, move: (CGPoint) -> Void, line: (CGPoint) -> Void,
+                       curve: (CGPoint, CGPoint, CGPoint) -> Void) {
+        let o = outline
+        move(point(o[0][0], o[0][1]))
+        for s in o.dropFirst() {
+            if s.count == 2 { line(point(s[0], s[1])) }
+            else { curve(point(s[0], s[1]), point(s[2], s[3]), point(s[4], s[5])) }
+        }
     }
 
     func path(in rect: CGRect) -> Path {
-        let sx = rect.width / 240, sy = rect.height / 180
-        func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
-            let bend = ripple * sin(Double(x) / 240 * 2 * .pi - phase)
-            return CGPoint(x: rect.minX + x * sx, y: rect.minY + (y + bend) * sy)
-        }
+        let sx = rect.width / Self.artboard.width, sy = rect.height / Self.artboard.height
         var path = Path()
-        path.move(to: p(start.0, start.1))
-        for c in curves { path.addCurve(to: p(c.4, c.5), control1: p(c.0, c.1), control2: p(c.2, c.3)) }
+        trace({ x, y in
+            let bend = ripple * sin(Double(x) / Self.artboard.width * 2 * .pi - phase)
+            return CGPoint(x: rect.minX + x * sx, y: rect.minY + (y + bend) * sy)
+        }, move: { path.move(to: $0) }, line: { path.addLine(to: $0) },
+           curve: { path.addCurve(to: $2, control1: $0, control2: $1) })
         path.closeSubpath()
+        return path
+    }
+
+    /// Unscaled, unrippled outline in artboard units, for AppKit drawing.
+    var nsPath: NSBezierPath {
+        let path = NSBezierPath()
+        trace({ CGPoint(x: $0, y: $1) }, move: { path.move(to: $0) }, line: { path.line(to: $0) },
+              curve: { path.curve(to: $2, controlPoint1: $0, controlPoint2: $1) })
+        path.close()
         return path
     }
 }
