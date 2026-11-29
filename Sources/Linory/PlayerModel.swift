@@ -23,6 +23,11 @@ final class PlayerModel: ObservableObject {
     /// Called on the main thread after every player read, for the listening history.
     var onTick: (() -> Void)?
     private var generation = 0
+    private var lyricsTask: Task<Void, Never>?
+    /// The loading skeleton appears this long after a song starts; cache hits answer well before, so they never show it.
+    static let skeletonDelay: TimeInterval = 0.15
+    /// Once shown, the skeleton stays at least this long (its entrance plus one sweep), so it never flickers.
+    static let skeletonMinimum: TimeInterval = 1.4
     private var pending = false
     /// Something changed while a read was in flight, so its result may already be stale: read again after it.
     private var repoll = false
@@ -214,8 +219,14 @@ final class PlayerModel: ObservableObject {
         let requestedGeneration = generation
         let track = snapshot.track
         loadArtwork(for: track, generation: requestedGeneration)
-        Task { [service] in
+        lyricsTask?.cancel() // a skipped song's lookup must not cost an LRCLIB request
+        let searchStarted = Date()
+        lyricsTask = Task { [service] in
             let result = await service.load(track: track)
+            let hold = Self.skeletonDelay + Self.skeletonMinimum - Date().timeIntervalSince(searchStarted)
+            if Date().timeIntervalSince(searchStarted) > Self.skeletonDelay, hold > 0 {
+                try? await Task.sleep(nanoseconds: UInt64(hold * 1_000_000_000))
+            }
             await MainActor.run { [weak self] in
                 guard let self, self.generation == requestedGeneration else { return }
                 switch result {

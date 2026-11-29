@@ -63,12 +63,17 @@ struct OverlayView: View {
                     statusText.multilineTextAlignment(.center)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if model.status == .searching {
+                LyricsSkeleton(fontSize: fontSize)
+                    .accessibilityElement()
+                    .accessibilityLabel(model.status.text(language: language))
             } else {
                 statusText
             }
         }
         // "Searching…" usually lasts a few milliseconds (cache); only show it if it actually takes a while.
-        .modifier(Reveal(delay: model.status == .searching ? 0.35 : 0.1))
+        // PlayerModel keeps the skeleton up for a minimum time once it shows, so it never flickers.
+        .modifier(Reveal(delay: model.status == .searching ? PlayerModel.skeletonDelay : 0.1))
     }
 
     private var statusText: some View {
@@ -306,6 +311,55 @@ struct LyricsFrames: TimelineSchedule {
             defer { date = date.flatMap(next) }
             return date
         }
+    }
+}
+
+/// Placeholder lines in the lyrics' own layout while they load (up to a minute when LRCLIB rate-limits),
+/// so a long wait reads as loading, not as a frozen overlay. A light band sweeps across them; with
+/// Reduce Motion they only breathe.
+private struct LyricsSkeleton: View {
+    let fontSize: Double
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var sweeping = false
+
+    /// Width fraction, scale and opacity per row, matching the active line and the two below it.
+    private static let rows: [(width: CGFloat, scale: CGFloat, opacity: Double)] = [(0.7, 1, 1), (0.52, 0.78, 0.42), (0.62, 0.78, 0.14)]
+
+    var body: some View {
+        GeometryReader { geo in
+            bars(width: geo.size.width)
+                .overlay {
+                    if !reduceMotion {
+                        // Starts and ends fully outside the bars, so each sweep is followed by a short rest.
+                        LinearGradient(colors: [.clear, .primary.opacity(0.22), .clear], startPoint: .leading, endPoint: .trailing)
+                            .frame(width: geo.size.width * 0.45)
+                            .offset(x: sweeping ? geo.size.width * 1.2 : -geo.size.width * 0.65)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .mask(bars(width: geo.size.width))
+                    }
+                }
+                .opacity(reduceMotion && sweeping ? 0.55 : 1)
+                .frame(width: geo.size.width, height: geo.size.height)
+        }
+        .onAppear {
+            // Constant motion: linear for the sweep; the Reduce Motion pulse has no movement to ease.
+            let loop = reduceMotion ? Animation.easeInOut(duration: 1.2).repeatForever(autoreverses: true)
+                                    : Animation.linear(duration: 1.4).repeatForever(autoreverses: false)
+            withAnimation(loop) { sweeping = true }
+        }
+        .allowsHitTesting(false)
+    }
+
+    private func bars(width: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: fontSize * 0.62) {
+            ForEach(Self.rows.indices, id: \.self) { index in
+                let row = Self.rows[index]
+                Capsule()
+                    .fill(.primary.opacity(0.13 * row.opacity))
+                    .frame(width: width * row.width * row.scale, height: fontSize * 0.5 * row.scale)
+            }
+        }
+        .frame(width: width, alignment: .leading)
     }
 }
 

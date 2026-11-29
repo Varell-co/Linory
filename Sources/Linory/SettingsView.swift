@@ -15,6 +15,7 @@ struct SettingsView: View {
     @AppStorage("language") private var languageSetting = AppLanguage.system.rawValue
     @AppStorage("source") private var source = SourcePreference.auto.rawValue
     @AppStorage("autoHide") private var autoHide = false
+    @AppStorage("playbackShortcuts") private var playbackShortcuts = false
     @AppStorage("spotifyClientID") private var clientID = ""
     @State private var pane = Pane.general
     @Namespace private var selection
@@ -176,6 +177,9 @@ struct SettingsView: View {
                 Text("⌥ ⇧ L").font(.system(size: 13, weight: .medium, design: .rounded))
                     .padding(.horizontal, 12).padding(.vertical, 6)
                     .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            }
+            row("playpause", t(.playbackShortcuts), t(.playbackShortcutsHint)) {
+                Toggle("", isOn: $playbackShortcuts).labelsHidden().toggleStyle(.switch)
             }
         case .overlay:
             card { slider(t(.fontSize), $fontSize, 14...44, suffix: " pt") }

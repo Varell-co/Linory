@@ -34,6 +34,9 @@ enum Snapshots {
         let noLyrics = PlayerModel()
         noLyrics.track = playing.track
         noLyrics.status = .noLyrics
+        let searching = PlayerModel()
+        searching.track = playing.track
+        searching.status = .searching
 
         let overlaySize = CGSize(width: defaults.double(forKey: "overlayWidth"), height: defaults.double(forKey: "overlayHeight"))
         for language in [AppLanguage.en, .de] {
@@ -47,6 +50,7 @@ enum Snapshots {
             save("overlay-controls", size: overlaySize, OverlayView(model: playing, showSettings: {}, forceControls: true))
             save("overlay-idle", size: overlaySize, OverlayView(model: idle, showSettings: {}))
             save("overlay-nolyrics", size: overlaySize, OverlayView(model: noLyrics, showSettings: {}))
+            save("overlay-searching", size: overlaySize, OverlayView(model: searching, showSettings: {}))
 
             let shuffle = ShuffleController(auth: connected)
             let offline = ShuffleController(auth: disconnected)

@@ -21,14 +21,14 @@ public enum L10nKey: String, CaseIterable {
     // Settings
     case sectionAppearance, sectionTiming, sectionGeneral, sectionAbout
     case generalSubtitle, overlaySubtitle, timingSubtitle, aboutSubtitle, version
-    case sourceHint, autoHideHint, launchAtLoginHint, languageHint, hotKeyTitle, hotKeyHint, timingHint, privacyNote
+    case sourceHint, autoHideHint, launchAtLoginHint, languageHint, hotKeyTitle, hotKeyHint, playbackShortcuts, playbackShortcutsHint, timingHint, privacyNote
     case source, sourceAuto, sourceSpotify, sourceMusic, playerNameSpotify, playerNameMusic
     case fontSize, overlayOpacity, backgroundOpacity, width, height, timingOffset, opacitySuffix
     case songTiming, songTimingReset, lyricsEarlier, lyricsLater
     case language, languageSystem, languageEnglish, languageGerman
     case autoHide, launchAtLogin, loginNeedsApproval, loginOpenSettings, loginError
     // Hotkey alert
-    case hotKeyErrorTitle, hotKeyErrorText
+    case hotKeyErrorTitle, hotKeyErrorText, playbackShortcutsErrorText
     // Status messages
     case statusWaitingForPlayer, statusOpenPlayer, statusAutomationDenied, statusPlayerError
     case statusNoTrack, statusSearching, statusNetworkError, statusNoLyrics, statusInstrumental, statusNotSynced
@@ -121,6 +121,7 @@ public enum L10n {
             .loginError: "Could not change the login item: %@",
             .hotKeyErrorTitle: "Shortcut unavailable",
             .hotKeyErrorText: "⌥ ⇧ L could not be registered. Another app may be using this shortcut. You can still show and hide the overlay from the menu.",
+            .playbackShortcutsErrorText: "Some playback shortcuts (⌥ ⇧ P, N, B) could not be registered. Another app may be using them.",
             .statusWaitingForPlayer: "Waiting for Spotify or Music…",
             .statusOpenPlayer: "Open Spotify or Music and play a song.",
             .statusAutomationDenied: "Allow access to %@: System Settings → Privacy & Security → Automation.",
@@ -146,6 +147,8 @@ public enum L10n {
             .languageHint: "Language of the Linory interface.",
             .hotKeyTitle: "Overlay hotkey",
             .hotKeyHint: "Show or hide the lyrics overlay.",
+            .playbackShortcuts: "Playback shortcuts",
+            .playbackShortcutsHint: "⌥ ⇧ P play/pause, ⌥ ⇧ N next, ⌥ ⇧ B previous. Always control the player Linory follows.",
             .timingHint: "Positive values show lyrics earlier.",
             .privacyNote: "Song title, artist, album and duration are sent to LRCLIB to find lyrics. Results are cached on this Mac.",
             .sectionSpotify: "Spotify",
@@ -305,6 +308,7 @@ public enum L10n {
             .loginError: "Anmeldeobjekt konnte nicht geändert werden: %@",
             .hotKeyErrorTitle: "Hotkey nicht verfügbar",
             .hotKeyErrorText: "⌥ ⇧ L konnte nicht registriert werden. Möglicherweise verwendet eine andere App diese Tastenkombination. Das Overlay lässt sich weiterhin über das Menü ein- und ausblenden.",
+            .playbackShortcutsErrorText: "Einige Wiedergabe-Kurzbefehle (⌥ ⇧ P, N, B) konnten nicht registriert werden. Möglicherweise verwendet eine andere App sie.",
             .statusWaitingForPlayer: "Warte auf Spotify oder Musik …",
             .statusOpenPlayer: "Öffne Spotify oder Musik und spiele einen Song ab.",
             .statusAutomationDenied: "Zugriff auf %@ erlauben: Systemeinstellungen → Datenschutz & Sicherheit → Automation.",
@@ -330,6 +334,8 @@ public enum L10n {
             .languageHint: "Sprache der Linory-Oberfläche.",
             .hotKeyTitle: "Overlay-Hotkey",
             .hotKeyHint: "Lyrics-Overlay ein- oder ausblenden.",
+            .playbackShortcuts: "Wiedergabe-Kurzbefehle",
+            .playbackShortcutsHint: "⌥ ⇧ P Play/Pause, ⌥ ⇧ N weiter, ⌥ ⇧ B zurück. Steuern immer den Player, dem Linory folgt.",
             .timingHint: "Positive Werte zeigen die Lyrics früher.",
             .privacyNote: "Songtitel, Interpret, Album und Dauer werden zur Suche an LRCLIB gesendet. Ergebnisse werden auf diesem Mac zwischengespeichert.",
             .sectionSpotify: "Spotify",

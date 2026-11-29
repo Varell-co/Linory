@@ -1,4 +1,5 @@
 import AppKit
+import Carbon.HIToolbox
 import SwiftUI
 import LyricsCore
 
@@ -44,11 +45,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     /// A manual show while auto-hidden keeps the overlay up for the grace period, so the toggle has a visible effect.
     private var manualShowAt: Date?
     private var visibilityTimer: Timer?
-    private let hotKey = HotKey()
+    private let hotKey = HotKey(keyCode: kVK_ANSI_L, id: 1)
+    /// What `applyPlaybackShortcuts` last applied, so a failed registration alerts once, not on every defaults write.
+    private var playbackShortcutsOn = false
+    /// Opt-in: they take ⌥⇧P, ⌥⇧N and ⌥⇧B from every app. They always reach the player Linory shows,
+    /// unlike the media keys, which macOS sends to whichever app played last (often a paused browser tab).
+    private lazy var playbackHotKeys: [(HotKey, PlayerCommand)] = [
+        (HotKey(keyCode: kVK_ANSI_P, id: 2), .playPause),
+        (HotKey(keyCode: kVK_ANSI_N, id: 3), .next),
+        (HotKey(keyCode: kVK_ANSI_B, id: 4), .previous),
+    ]
     private var isResizingOverlay = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        UserDefaults.standard.register(defaults: ["fontSize": 25.0, "opacity": 0.78, "overlayOpacity": 1.0, "offset": 0.0, "overlayWidth": 400.0, "overlayHeight": 240.0, "language": AppLanguage.system.rawValue, "source": SourcePreference.auto.rawValue, "clickThrough": false, "pinToDesktop": false, "autoHide": false])
+        quitOtherInstances()
+        UserDefaults.standard.register(defaults: ["fontSize": 25.0, "opacity": 0.78, "overlayOpacity": 1.0, "offset": 0.0, "overlayWidth": 400.0, "overlayHeight": 240.0, "language": AppLanguage.system.rawValue, "source": SourcePreference.auto.rawValue, "clickThrough": false, "pinToDesktop": false, "autoHide": false, "playbackShortcuts": false])
         NSApp.setActivationPolicy(.accessory)
         pinToDesktop = UserDefaults.standard.bool(forKey: "pinToDesktop") // before the overlay exists: no Space move yet
         overlay = NSPanel(contentRect: NSRect(x: 0, y: 0, width: UserDefaults.standard.double(forKey: "overlayWidth"), height: UserDefaults.standard.double(forKey: "overlayHeight")), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
@@ -74,6 +85,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
         buildMenu()
         if !hotKey.register(handler: { [weak self] in self?.toggleVisibility() }) { showHotKeyError() }
+        applyPlaybackShortcuts()
         model.start()
         spotify.restore()
         // Mini-player: the heart asks Spotify whether the current track is liked.
@@ -84,6 +96,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         visibilityTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in self?.applyVisibility(animated: true) }
         NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
             self?.applyLanguage()
+            self?.applyPlaybackShortcuts()
+        }
+    }
+    /// Two copies double every AppleScript read and LRCLIB request and overwrite each other's lyrics cache.
+    /// The newest launch wins, so starting a dev build replaces the installed app.
+    private func quitOtherInstances() {
+        guard let id = Bundle.main.bundleIdentifier else { return }
+        let me = ProcessInfo.processInfo.processIdentifier
+        for other in NSRunningApplication.runningApplications(withBundleIdentifier: id) where other.processIdentifier != me {
+            other.terminate()
         }
     }
     /// A menu-bar-only app has no visible menu bar, but its windows still get ⌘Q, ⌘W, ⌘C, ⌘V, ⌘X, ⌘A and ⌘Z
@@ -115,6 +137,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         statusItem?.button?.setAccessibilityLabel(tr(.statusItemDescription))
         settings?.title = tr(.settingsWindowTitle)
     }
+    /// Runs on every defaults change, so it only acts when the setting and the registration disagree.
+    private func applyPlaybackShortcuts() {
+        let enabled = UserDefaults.standard.bool(forKey: "playbackShortcuts")
+        guard enabled != playbackShortcutsOn else { return }
+        playbackShortcutsOn = enabled
+        guard enabled else { return playbackHotKeys.forEach { $0.0.unregister() } }
+        var failed = false
+        for (key, command) in playbackHotKeys {
+            if !key.register(handler: { [weak self] in self?.model.send(command) }) { failed = true }
+        }
+        if failed {
+            let alert = NSAlert()
+            alert.messageText = tr(.hotKeyErrorTitle)
+            alert.informativeText = tr(.playbackShortcutsErrorText)
+            alert.runModal()
+        }
+    }
     private func showHotKeyError() {
         let alert = NSAlert()
         alert.messageText = tr(.hotKeyErrorTitle)
@@ -124,6 +163,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         history.flush()
         hotKey.unregister()
+        playbackHotKeys.forEach { $0.0.unregister() }
     }
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         clickThrough = false

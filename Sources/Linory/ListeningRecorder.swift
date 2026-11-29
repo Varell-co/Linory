@@ -84,7 +84,7 @@ final class ListeningRecorder: ObservableObject {
     /// One session per line, so a crash mid-write loses at most that line; unreadable lines are skipped.
     private func load() {
         guard let data = try? Data(contentsOf: fileURL) else { return }
-        sessions = data.split(separator: 0x0A).compactMap { try? Self.decoder.decode(ListenSession.self, from: Data($0)) }
+        sessions = data.split(separator: 0x0A).compactMap { try? Self.decoder.decode(ListenSession.self, from: Data($0)).capped() }
         log.info("history loaded: \(self.sessions.count) sessions")
     }
 

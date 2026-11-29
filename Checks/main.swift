@@ -128,13 +128,13 @@ func checkListeningStats() throws {
     var tracker = ListeningTracker()
     var t = monday.addingTimeInterval(9 * 3600)
     precondition(tracker.tick(track: song, position: 0, playing: true, syncedLyrics: false, at: t) == nil)
-    for _ in 0..<50 { t += 1; _ = tracker.tick(track: song, position: 1, playing: true, syncedLyrics: true, at: t) }
-    t += 600; _ = tracker.tick(track: song, position: 51, playing: true, syncedLyrics: false, at: t) // slept: +5 s only
+    for i in 1...50 { t += 1; _ = tracker.tick(track: song, position: Double(i), playing: true, syncedLyrics: true, at: t) }
+    t += 600; _ = tracker.tick(track: song, position: 56, playing: true, syncedLyrics: false, at: t) // slept: +5 s only
     t += 10; _ = tracker.tick(track: song, position: 56, playing: false, syncedLyrics: false, at: t) // paused: +0
     t += 1
     let first = tracker.tick(track: other, position: 0, playing: true, syncedLyrics: false, at: t)
     precondition(first?.listened == 55 && first?.syncedLyrics == true && first?.uri == "spotify:track:a" && first?.countsAsPlay == true)
-    for _ in 0..<10 { t += 1; _ = tracker.tick(track: other, position: 1, playing: true, syncedLyrics: false, at: t) }
+    for i in 1...10 { t += 1; _ = tracker.tick(track: other, position: Double(i), playing: true, syncedLyrics: false, at: t) }
     let skipped = tracker.tick(track: nil, position: 0, playing: false, syncedLyrics: false, at: t + 1)
     precondition(skipped?.listened == 10 && skipped?.skipped == true && skipped?.uri == nil, "10 s of a 3 min song is a skip")
     precondition(tracker.finish() == nil)
@@ -144,6 +144,13 @@ func checkListeningStats() throws {
     precondition(repeated?.listened == 3 && tracker.current?.trackID == song.id, "repeat-one starts a new session")
     _ = tracker.tick(track: song, position: 1.5, playing: true, syncedLyrics: false, at: t + 4.5)
     precondition(tracker.finish() == nil, "under a second is noise")
+    // A player stuck on "playing" with a frozen position adds nothing; one session never exceeds the song.
+    _ = tracker.tick(track: other, position: 0, playing: true, syncedLyrics: false, at: t)
+    for _ in 1...100 { t += 1; _ = tracker.tick(track: other, position: 20, playing: true, syncedLyrics: false, at: t) }
+    precondition(tracker.current?.listened == 1, "frozen position does not count")
+    for _ in 0..<3 { for p in stride(from: 1.0, through: 175, by: 1) { t += 1; _ = tracker.tick(track: other, position: p, playing: true, syncedLyrics: false, at: t) } }
+    precondition(tracker.current?.listened == 180, "seeking back caps at the song length")
+    precondition(ListenSession(track: song, start: t, listened: 66_000).capped().listened == song.duration)
 
     // Stats
     func session(_ track: Track, day: Int, hour: Int, listened: Double, synced: Bool = false) -> ListenSession {

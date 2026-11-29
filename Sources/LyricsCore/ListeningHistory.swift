@@ -26,6 +26,13 @@ public struct ListenSession: Codable, Equatable {
     public var countsAsPlay: Bool { listened >= min(30, duration * 0.5) }
     /// Left before it counted as a play. Very short songs can't be skipped.
     public var skipped: Bool { !countsAsPlay && duration > 45 }
+
+    /// Older versions could log far more than the song's length; one play never counts for more than one song.
+    public func capped() -> ListenSession {
+        var session = self
+        if duration > 0 { session.listened = min(listened, duration) }
+        return session
+    }
 }
 
 /// Turns the player model's polls into sessions. Pure: the app feeds it and stores what it returns.
@@ -49,8 +56,12 @@ public struct ListeningTracker {
         if track?.id != current?.trackID || restarted {
             finished = finish()
             if let track { current = ListenSession(track: track, start: now) }
-        } else if playing, let lastTick {
-            current?.listened += min(max(0, now.timeIntervalSince(lastTick)), Self.maxGap)
+        } else if playing, let lastTick, let session = current {
+            // Count how far the song actually moved, never more than the wall clock: a player stuck on "playing"
+            // with a frozen position (stalled stream, asleep) once logged 18 hours of a 3-minute song.
+            let elapsed = min(max(0, now.timeIntervalSince(lastTick)), Self.maxGap)
+            let heard = session.listened + min(elapsed, max(0, position - lastPosition))
+            current?.listened = session.duration > 0 ? min(heard, session.duration) : heard
         }
         if syncedLyrics { current?.syncedLyrics = true }
         lastTick = now

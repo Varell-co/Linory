@@ -3,12 +3,17 @@ import LyricsCore
 import os
 
 /// Lookup order: disk cache, LRCLIB `/api/get`, then `/api/search`. Network errors are never cached.
+/// Lookups are cancellable: skipping through songs cancels the ones left behind before they reach LRCLIB.
 actor LyricsService {
     static let subsystem = "co.varell.linory"
     private let log = Logger(subsystem: LyricsService.subsystem, category: "lyrics")
     private let cacheURL: URL
     private var store: LyricsCacheStore?
     private let userAgent: String
+    /// Set by a 429. Every lookup waits until then instead of adding to the burst.
+    private var rateLimitedUntil: Date?
+    /// A song skipped within this time never costs a request.
+    private static let settleDelay: UInt64 = 400_000_000
 
     struct HTTPError: LocalizedError {
         let status: Int
@@ -28,14 +33,34 @@ actor LyricsService {
             return .success(entry.lyrics)
         }
         do {
-            let lyrics = try await fetch(track)
+            try await Task.sleep(nanoseconds: Self.settleDelay)
+            let lyrics = try await fetchRespectingRateLimit(track)
             store?.insert(LyricsCacheEntry(lyrics: lyrics, fetchedAt: Date()), for: key)
             save()
             return .success(lyrics)
+        } catch is CancellationError {
+            return .failure(CancellationError())
+        } catch let error as URLError where error.code == .cancelled {
+            return .failure(CancellationError())
         } catch {
             log.error("network error: \(error.localizedDescription, privacy: .public) (not cached)")
             return .failure(error)
         }
+    }
+
+    /// One retry after a 429, once LRCLIB's `Retry-After` has passed.
+    private func fetchRespectingRateLimit(_ track: Track) async throws -> LoadedLyrics? {
+        for attempt in 1...2 {
+            if let until = rateLimitedUntil, until > Date() {
+                try await Task.sleep(nanoseconds: UInt64(until.timeIntervalSinceNow * 1_000_000_000))
+            }
+            do {
+                return try await fetch(track)
+            } catch let error as HTTPError where error.status == 429 && attempt == 1 {
+                continue
+            }
+        }
+        throw HTTPError(status: 429)
     }
 
     private func fetch(_ track: Track) async throws -> LoadedLyrics? {
@@ -68,7 +93,14 @@ actor LyricsService {
         request.timeoutInterval = 15
         request.setValue(userAgent, forHTTPHeaderField: "User-Agent")
         let (data, response) = try await URLSession.shared.data(for: request)
-        return (data, (response as? HTTPURLResponse)?.statusCode ?? 0)
+        let http = response as? HTTPURLResponse
+        if http?.statusCode == 429 {
+            let wait = min(max(Double(http?.value(forHTTPHeaderField: "Retry-After") ?? "") ?? 10, 1), 60)
+            rateLimitedUntil = Date().addingTimeInterval(wait)
+            log.info("rate limited, pausing lookups for \(Int(wait)) s")
+            throw HTTPError(status: 429)
+        }
+        return (data, http?.statusCode ?? 0)
     }
 
     /// Read once, on first use.
