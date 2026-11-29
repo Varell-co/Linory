@@ -1,43 +1,31 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="Branding/Linory_Horizontal_Dark.png">
-    <img src="Branding/Linory_Horizontal_Light.png" alt="Linory" width="250">
-  </picture>
+  <img src="Branding/Linory_Symbol_Gradient.svg" width="132" alt="Linory’s three-ribbon symbol">
 </p>
 
-<h1 align="center">Lyrics in your flow.</h1>
+<h1 align="center">Linory</h1>
 
-<p align="center">Floating synced lyrics for macOS.<br>Keep the words in view. Stay with what you’re doing.</p>
+<p align="center">Synced lyrics for Spotify and Apple Music, floating over your Mac desktop.</p>
 
 <p align="center">
-  <a href="https://github.com/Varell-co/Linory/releases"><b>Download for Mac ↗</b></a> &nbsp; · &nbsp;
-  <a href="docs/USAGE.md">Getting started</a> &nbsp; · &nbsp;
-  <a href="docs/DEVELOPMENT.md">Build from source</a>
+  <strong><a href="#install">Install Linory</a></strong> ·
+  <a href="docs/USAGE.md">User guide</a> ·
+  <a href="docs/DEVELOPMENT.md#build-from-source">Build from source</a>
 </p>
 
-<p align="center"><sub>macOS 13+ deployment target &nbsp; · &nbsp; Spotify &amp; Apple Music desktop apps &nbsp; · &nbsp; Early prototype</sub></p>
+![Illustration of Linory highlighting the current line of “Midnight Signals” over a mountain desktop at dusk.](Branding/README/lyrics-preview.jpg)
 
-![Generated screen-focused visual of Linory’s floating lyrics on a soft blue desktop](Branding/README/screen-hero.png)
+## While a song plays
 
-### Your music. Always in view.
+Linory follows whichever desktop player is playing. Drag the lyrics to a corner, pin them to one desktop, or turn on **Click-through** to work in the window underneath. Press **⌥⇧L** to hide the overlay or bring it back.
 
-Follow the current line as words brighten with playback. Keep the next lines nearby, without switching away from your work.
+- **Jump to a line.** Click a synced lyric to hear it again. With click-through off, hover over the overlay to pause, skip, or drag the scrubber.
+- **Fall asleep to music.** Set the sleep timer for 15, 30, 45, or 60 minutes, or have it pause at the end of the track.
 
-![Generated close-up of Linory’s lyrics overlay and current menu controls](Branding/README/screen-controls.png)
+![The mini-player shows playback controls above the lyrics and chorus markers on the scrubber.](Branding/README/mini-player.jpg)
 
-**Move it anywhere.** Drag the overlay or snap it to a corner. Enable click-through to keep working underneath, and show or hide it with **⌥ ⇧ L**.
+## Install
 
-**Follow your player.** Auto follows the app that’s playing. Choose Spotify or Apple Music whenever you prefer.
-
-![Generated screen-focused visual of Linory’s General settings, player selection, language and keyboard shortcut](Branding/README/screen-settings.png)
-
-**Make room for your style.** Adjust type, size, opacity and lyric timing. Choose English or German, and optionally launch at login.
-
-**True Shuffle.** Optional, for Spotify: play Liked Songs or your own playlists in an honest random order where nothing repeats until everything has played. Needs Spotify Premium and your own free Spotify developer app. [How it works](docs/USAGE.md#true-shuffle).
-
-### Get Linory
-
-Install with [Homebrew](https://brew.sh):
+Linory targets **macOS 13 or later** and works with the **Spotify desktop app** or **Apple Music**. Testing so far covers one Mac. Intel hardware and the full macOS version range are unverified.
 
 ```sh
 brew tap varell-co/linory https://github.com/Varell-co/Linory
@@ -45,18 +33,49 @@ brew trust varell-co/linory
 brew install --cask linory
 ```
 
-Update later with `brew upgrade --cask linory`. Or download the latest ZIP from [Releases](https://github.com/Varell-co/Linory/releases), extract it, and open `Linory.app`. Play a song and allow macOS Automation access to your player when prompted. Lyrics need no player login or API key.
+To update, run `brew upgrade --cask linory`. You can also download the ZIP from [GitHub Releases](https://github.com/Varell-co/Linory/releases), extract it, and open `Linory.app`.
 
 > [!IMPORTANT]
-> **Early, unnotarized prototype.** This build has no Apple Developer ID signature and may be blocked by Gatekeeper. Only open it if you trust the source; follow [Apple’s opening instructions](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unidentified-developer-mh40616/mac). Do not disable Gatekeeper globally. Tested on one Mac; Intel hardware and the full macOS 13+ deployment range remain unverified.
+> Linory is an ad-hoc-signed, unnotarized prototype. Install it only if you trust the source. The Homebrew cask clears quarantine for Linory only. If macOS blocks the ZIP build, follow [Apple’s instructions for opening an unidentified app](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unidentified-developer-mh40616/mac).
 
-Lyrics come from [LRCLIB](https://lrclib.net/); availability and timing vary by song. Plain lyrics use estimated timing and are marked **~ not synced**. Uncached lookups send track metadata to LRCLIB; Spotify artwork is fetched separately. No application analytics are implemented. [Privacy and data](docs/PRIVACY.md).
+Open Linory, play a song, and grant **Automation** access when macOS asks. Each player prompts separately. Lyrics work without connecting a Spotify account or entering an API key.
 
-<p align="center">
-  <a href="docs/USAGE.md">Usage &amp; troubleshooting</a> &nbsp; · &nbsp;
-  <a href="docs/DEVELOPMENT.md">Development</a> &nbsp; · &nbsp;
-  <a href="CONTRIBUTING.md">Contributing</a> &nbsp; · &nbsp;
-  <a href="LICENSE">MIT license</a>
-</p>
+## Choose your player
 
-<p align="center"><sub>A <a href="https://varell.co">Varell</a> product.<br>Built on <a href="https://github.com/JulianRudrich/LyricsOverlay">JulianRudrich/LyricsOverlay</a>. MIT applies to the code, not third-party lyrics.<br>Not affiliated with Spotify, Apple or LRCLIB.</sub></p>
+In **Settings → General**, leave **Source** on **Auto** to follow the active player, or choose Spotify or Apple Music. Turn on **Auto-hide when nothing is playing** to hide the overlay three seconds after playback stops.
+
+![Illustrated detail of General settings with Source set to Auto and auto-hide switched off.](Branding/README/settings-detail.jpg)
+
+### Playback shortcuts on main
+
+If you build from `main`, turn on **Settings → General → Playback shortcuts** to control the player Linory follows from any app. These shortcuts are off by default and were added after **v0.3.3**.
+
+| Shortcut | Action |
+| --- | --- |
+| ⌥⇧P | Play or pause |
+| ⌥⇧N | Next track |
+| ⌥⇧B | Previous track |
+
+## From the menu bar
+
+### True Shuffle
+
+Play through your Spotify Liked Songs or playlists you own or collaborate on. True Shuffle requires Spotify Premium and your own Spotify developer app. [Set up True Shuffle](docs/USAGE.md#true-shuffle)
+
+![True Shuffle is open in the menu with Liked Songs selected and 8 of 129 tracks played.](Branding/README/true-shuffle.jpg)
+
+### Listening history
+
+Open **Your music** from the menu bar for listening time, top songs, and top artists. You can turn off or clear local history there.
+
+![The Your music charts show listening time by day and listening patterns by hour.](Branding/README/listening-stats.jpg)
+
+## Lyrics and privacy
+
+Linory checks its local cache first. For an uncached song, it sends track metadata to LRCLIB. When only plain lyrics are available, **~ not synced** marks the estimated timing. Spotify artwork loads separately, listening history stays on your Mac, and Linory collects no app analytics. [Privacy and data](docs/PRIVACY.md)
+
+---
+
+Linory is a [Varell](https://varell.co) project built on [JulianRudrich/LyricsOverlay](https://github.com/JulianRudrich/LyricsOverlay). The [MIT license](LICENSE) covers the code. Third-party lyrics retain their own rights. Linory is independent of Spotify, Apple, and LRCLIB.
+
+[Contributing](CONTRIBUTING.md) · [Development](docs/DEVELOPMENT.md) · [Release notes](RELEASE_NOTES.md)
