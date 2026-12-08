@@ -78,4 +78,6 @@ Linory checks its local cache first. For an uncached song, it sends track metada
 
 Linory is a [Varell](https://varell.co) project built on [JulianRudrich/LyricsOverlay](https://github.com/JulianRudrich/LyricsOverlay). The [MIT license](LICENSE) covers the code. Third-party lyrics retain their own rights. Linory is independent of Spotify, Apple, and LRCLIB.
 
+Linory is free and always will be. If it's useful to you, you can leave an optional tip on [Ko-fi](https://ko-fi.com/varell). It's tips only, nothing is for sale and you don't have to pay anything.
+
 [Contributing](CONTRIBUTING.md) · [Development](docs/DEVELOPMENT.md) · [Release notes](RELEASE_NOTES.md)
