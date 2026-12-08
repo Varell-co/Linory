@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="https://ko-fi.com/varell"><img src="https://img.shields.io/badge/Tip_Linory_on_Ko--fi-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white" alt="Tip on Ko-fi"></a>
+  <a href="https://ko-fi.com/varell"><img src="https://img.shields.io/badge/Tip_Linory_on_Ko--fi-14209E?style=for-the-badge&logo=ko-fi&logoColor=white" alt="Tip on Ko-fi"></a>
 </p>
 
 ![Illustration of Linory highlighting the current line of “Midnight Signals” over a mountain desktop at dusk.](Branding/README/lyrics-preview.jpg)
